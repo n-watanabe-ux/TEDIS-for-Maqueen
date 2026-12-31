@@ -12,6 +12,9 @@ namespace tedisMove {
 
     let initialized = false
 
+    // Register the START event only once per boot/reset.
+    let startEventRegistered = false
+
     // Manual straight correction
     let straightCorrection = 0
 
@@ -567,6 +570,30 @@ namespace tedisMove {
         speed = Math.max(-100, Math.min(100, speed))
 
         startSteering(steering, speed)
+    }
+
+    /**
+     * Run the enclosed program once when the START button (P15) is pressed.
+     * Use normal loop blocks inside this event to repeat actions.
+     * A new run requires a reset.
+     */
+    //% blockId=tedis_on_start_button_pressed
+    //% block="スタートボタンが押されたとき"
+    //% group="スタート"
+    //% weight=101
+    //% blockAllowMultiple=0
+    export function onStartButtonPressed(handler: () => void): void {
+        if (startEventRegistered) {
+            return
+        }
+        startEventRegistered = true
+
+        // Wait in a separate fiber so setup and RESET monitoring can continue.
+        control.inBackground(function () {
+            waitForStart()
+            // Do not monitor START again until the next reset.
+            handler()
+        })
     }
 
     /** Wait for a new press of the START button (P15). */
