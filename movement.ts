@@ -568,4 +568,63 @@ namespace tedisMove {
 
         startSteering(steering, speed)
     }
+
+    /** Wait for a new press of the START button (P15). */
+    //% blockId=tedis_wait_for_start
+    //% block="スタートボタンが押されるまで待つ"
+    //% group="スタート"
+    //% weight=100
+    export function waitForStart(): void {
+        stop()
+        pins.setPull(DigitalPin.P15, PinPullMode.PullUp)
+
+        while (true) {
+            // Require a stable release before accepting a new press.
+            while (pins.digitalReadPin(DigitalPin.P15) == 0) {
+                basic.pause(10)
+            }
+            basic.pause(30)
+            if (pins.digitalReadPin(DigitalPin.P15) == 0) {
+                continue
+            }
+
+            while (pins.digitalReadPin(DigitalPin.P15) == 1) {
+                basic.pause(10)
+            }
+            basic.pause(30)
+            if (pins.digitalReadPin(DigitalPin.P15) == 0) {
+                return
+            }
+        }
+    }
+
+    // RESET button (P12): active LOW, internal pull-up.
+    pins.setPull(DigitalPin.P12, PinPullMode.PullUp)
+
+    // Stop motors at startup, including after a software reset.
+    stop()
+
+    control.inBackground(function () {
+        // Require a stable release to prevent repeated resets.
+        while (true) {
+            while (pins.digitalReadPin(DigitalPin.P12) == 0) {
+                basic.pause(10)
+            }
+            basic.pause(20)
+            if (pins.digitalReadPin(DigitalPin.P12) == 1) {
+                break
+            }
+        }
+
+        while (true) {
+            if (pins.digitalReadPin(DigitalPin.P12) == 0) {
+                basic.pause(20)
+                if (pins.digitalReadPin(DigitalPin.P12) == 0) {
+                    stop()
+                    control.reset()
+                }
+            }
+            basic.pause(10)
+        }
+    })
 }
